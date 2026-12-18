@@ -93,7 +93,7 @@ MSG="${MSG}
 Keep it up! Next meeting is Tuesday 4 PM."
 
 # Send to Lark
-curl -s -X POST "$LARK_CO_APPS_WEBHOOK" \
+curl -s --retry 2 --retry-delay 30 --retry-all-errors -X POST "$LARK_CO_APPS_WEBHOOK" \
   -H "Content-Type: application/json" \
   -d "$(cat <<PAYLOAD
 {
@@ -115,7 +115,7 @@ curl -s -X POST "$LARK_CO_APPS_WEBHOOK" \
   }
 }
 PAYLOAD
-)" > /dev/null 2>&1
+)" > /dev/null 2>&1 || { rc=$?; log "ERROR: Lark post failed (curl exit $rc, 6 = DNS)"; exit $rc; }
 
 log "Mid-week ping sent ($TOTAL_COMMITS commits, $ACTIVE_REPOS active repos)"
 

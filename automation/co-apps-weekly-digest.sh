@@ -36,6 +36,7 @@ echo "Week ending: $TODAY" >> "$TMPDIR_DIGEST/context.txt"
 echo "" >> "$TMPDIR_DIGEST/context.txt"
 
 TOTAL_COMMITS=0
+ACTIVE_REPOS=0
 for REPO in "${REPOS[@]}"; do
   REPO_NAME="${REPO#*/}"
   COMMITS=$(gh api "repos/${REPO}/commits?since=${SINCE}&per_page=50" \
@@ -47,6 +48,7 @@ for REPO in "${REPOS[@]}"; do
   if [[ -n "$COMMITS" ]]; then
     COUNT=$(echo "$COMMITS" | wc -l | tr -d ' ')
     TOTAL_COMMITS=$((TOTAL_COMMITS + COUNT))
+    ACTIVE_REPOS=$((ACTIVE_REPOS + 1))
   fi
 
   echo "--- $REPO_NAME ($COUNT commits) ---" >> "$TMPDIR_DIGEST/context.txt"
@@ -62,6 +64,7 @@ for REPO in "${REPOS[@]}"; do
   echo "" >> "$TMPDIR_DIGEST/context.txt"
   sleep 1
 done
+echo "Totals: $TOTAL_COMMITS commits; $ACTIVE_REPOS of ${#REPOS[@]} apps had commits this week" >> "$TMPDIR_DIGEST/context.txt"
 
 # Action items status
 if [[ -f "$STATE_FILE" ]]; then
@@ -79,7 +82,11 @@ for a in items:
 fi
 
 # Generate digest via Claude (soft-fail on CLI error so launchd reports success)
-DIGEST=$("$CLAUDE_BIN" -p --model sonnet "$(cat "$TMPDIR_DIGEST/context.txt")
+# Lean call: no tools, MCP, settings, CLAUDE.md, memory or Claude Code system prompt (~10k input tokens it never used).
+DIGEST=$(DISABLE_PROMPT_CACHING=1 CLAUDE_CODE_DISABLE_CLAUDE_MDS=1 CLAUDE_CODE_DISABLE_AUTO_MEMORY=1 \
+  "$CLAUDE_BIN" -p --model sonnet --tools "" --strict-mcp-config --restricted --disable-slash-commands \
+  --system-prompt "You write a weekly progress email for stakeholders from the week's GitHub activity. No em dashes (use a period or a comma) and no emoji, unless the request asks for them." \
+  "$(cat "$TMPDIR_DIGEST/context.txt")
 
 Write a professional weekly progress email for the CO Apps ecosystem. This goes to stakeholders who want a high-level overview. Format as plain text email (no markdown).
 

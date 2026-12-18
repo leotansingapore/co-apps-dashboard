@@ -147,11 +147,15 @@ fi
 # ── 3. Generate agenda via Claude CLI ──────────────────────────────
 log "Generating agenda via Claude CLI"
 
-AGENDA=$("$HOME/.local/bin/claude-resilient.sh" -p --model sonnet "$(cat "$TMPDIR_REPORT/context.txt")
+# Lean call: no tools, MCP, settings, CLAUDE.md, memory or Claude Code system prompt (~10k input tokens it never used).
+AGENDA=$(DISABLE_PROMPT_CACHING=1 CLAUDE_CODE_DISABLE_CLAUDE_MDS=1 CLAUDE_CODE_DISABLE_AUTO_MEMORY=1 \
+  "$HOME/.local/bin/claude-resilient.sh" -p --model sonnet --tools "" --strict-mcp-config --restricted --disable-slash-commands \
+  --system-prompt "You write a weekly scrum meeting agenda for a team from its GitHub activity. No em dashes (use a period or a comma) and no emoji, unless the request asks for them." \
+  "$(cat "$TMPDIR_REPORT/context.txt")
 
 You are a scrum master preparing a weekly meeting agenda for the CO Apps team. Based on the GitHub activity above, write a concise weekly agenda with these exact sections (use ** for bold headings, no # headers, no code blocks):
 
-IMPORTANT: When mentioning a repo name, always hyperlink it using Lark markdown format: [repo-name](https://github.com/leotansingapore/repo-name). For example: [catalyst-opus](https://github.com/leotansingapore/catalyst-opus).
+Hyperlink each repo name you mention using Lark markdown format: [repo-name](https://github.com/leotansingapore/repo-name). For example: [catalyst-opus](https://github.com/leotansingapore/catalyst-opus).
 
 **Per-Repo Progress**
 For each of the 6 repos, write 1-3 bullet points summarizing what was accomplished this week. Group by themes (features, fixes, integrations). Name contributors where visible. Hyperlink each repo name.

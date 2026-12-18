@@ -247,7 +247,30 @@ log "Analyzing transcript with Claude CLI"
 # Write transcript to temp file to avoid arg length limits
 echo "$TRANSCRIPT" > "$TMPDIR_REPORT/transcript.txt"
 
-ANALYSIS=$(claude -p --model sonnet "$(cat "$TMPDIR_REPORT/transcript.txt")
+# claude -p --output-format json prints an envelope: print its schema-checked object as JSON, or nothing when the run
+# failed or gave none (it is the line whose type is "result"; a hook can print around it). With "md": the summary plus
+# the fenced json action-item block that steps 4, 6 and 7 read, so they stay as they were.
+structured() { python3 -c '
+import json, sys
+o = None
+for line in reversed(sys.stdin.read().strip().splitlines()):
+    try:
+        env = json.loads(line)
+    except ValueError:
+        continue
+    if isinstance(env, dict) and env.get("type") == "result":
+        o = None if env.get("is_error") else env.get("structured_output")
+        break
+if isinstance(o, dict):
+    if sys.argv[1:] == ["md"]:
+        print(o["summary_md"].strip() + "\n\n```json\n" + json.dumps(o["action_items"], ensure_ascii=False) + "\n```")
+    else:
+        print(json.dumps(o, ensure_ascii=False))
+' "$@"; }
+ANALYSIS_SCHEMA='{"type":"object","required":["summary_md","action_items"],"properties":{"summary_md":{"type":"string"},"action_items":{"type":"array","items":{"type":"object","required":["assignee","description","repo"],"properties":{"assignee":{"type":"string"},"description":{"type":"string"},"repo":{"type":"string","enum":["hourhive-buddy","catalyst-opus","outsource-sales-portal-magic","catalyst-refresh-glow","partner-hub-40","tavus-talent-spotter-15b98171","general"]}}}}}}'
+
+# Lean call (here and in step 8): no tools, MCP, settings, CLAUDE.md, memory or Claude Code system prompt (~10k input tokens)
+ANALYSIS=$(DISABLE_PROMPT_CACHING=1 CLAUDE_CODE_DISABLE_CLAUDE_MDS=1 CLAUDE_CODE_DISABLE_AUTO_MEMORY=1 claude -p --model sonnet --output-format json --json-schema "$ANALYSIS_SCHEMA" --tools "" --strict-mcp-config --restricted --disable-slash-commands --system-prompt "You are a scrum master who summarizes a software team's meeting transcript, and you answer only through the structured output. No em dashes (use a period or a comma) and no emoji, unless the request asks for them." "$(cat "$TMPDIR_REPORT/transcript.txt")
 
 You are a scrum master analyzing a CO Apps team meeting transcript. The team works on 6 apps:
 - [hourhive-buddy](https://github.com/leotansingapore/hourhive-buddy): VA management and analytics
@@ -257,7 +280,7 @@ You are a scrum master analyzing a CO Apps team meeting transcript. The team wor
 - [partner-hub-40](https://github.com/leotansingapore/partner-hub-40): Partner hub
 - [tavus-talent-spotter-15b98171](https://github.com/leotansingapore/tavus-talent-spotter-15b98171): Recruitment portal
 
-IMPORTANT: When mentioning a repo name, always hyperlink it using markdown: [repo-name](https://github.com/leotansingapore/repo-name).
+Hyperlink each repo name you mention using markdown: [repo-name](https://github.com/leotansingapore/repo-name).
 
 Extract the following (use ** for bold headings, no # headers):
 
@@ -276,17 +299,12 @@ Any bugs, errors, or technical issues mentioned.
 **Follow-ups for Next Week**
 Items that need follow-up in the next meeting.
 
-IMPORTANT: At the very end of your response, output a JSON array of action items wrapped in triple backticks with json tag. Each item must have these exact fields:
-- assignee: person's name (string)
-- description: what needs to be done (string)
-- repo: one of hourhive-buddy, catalyst-opus, outsource-sales-portal-magic, catalyst-refresh-glow, partner-hub-40, tavus-talent-spotter-15b98171, or general (string)
+Put all of that in summary_md. Also list each action item in action_items, with:
+- assignee: person's name
+- description: what needs to be done
+- repo: one of hourhive-buddy, catalyst-opus, outsource-sales-portal-magic, catalyst-refresh-glow, partner-hub-40, tavus-talent-spotter-15b98171, or general
 
-Example:
-\`\`\`json
-[{\"assignee\":\"Jilian Garette\",\"description\":\"Add webhook error handling\",\"repo\":\"hourhive-buddy\"}]
-\`\`\`
-
-If there are no clear action items, output an empty array: \`\`\`json\n[]\n\`\`\`")
+If there are no clear action items, leave action_items empty." | structured md)
 
 log "Analysis complete (${#ANALYSIS} chars)"
 
@@ -304,7 +322,7 @@ GH_USERS["warren"]=warren-apit
 ISSUE_RESULTS=$(python3 - "$MEETING_DATE" << PYEOF
 import json, re, subprocess, sys
 
-analysis = """$ANALYSIS"""
+analysis = r"""$ANALYSIS"""
 
 # Extract JSON block
 match = re.search(r'\`\`\`json\s*\n(.*?)\n\`\`\`', analysis, re.DOTALL)
@@ -414,7 +432,7 @@ state["processed_transcripts"].append("$TRANSCRIPT_ID")
 state["processed_transcripts"] = state["processed_transcripts"][-20:]
 
 # Parse new action items
-issue_results = """$ISSUE_RESULTS"""
+issue_results = r"""$ISSUE_RESULTS"""
 if issue_results not in ("NO_ACTIONS", "PARSE_ERROR", ""):
     try:
         new_items = json.loads(issue_results)
@@ -469,7 +487,7 @@ LARK_TEXT=$(echo "$ANALYSIS" | sed '/^```json/,/^```$/d')
 if [[ "$ISSUE_RESULTS" != "NO_ACTIONS" && "$ISSUE_RESULTS" != "PARSE_ERROR" && -n "$ISSUE_RESULTS" ]]; then
   ISSUE_LINKS=$(python3 -c "
 import json
-items = json.loads('''$ISSUE_RESULTS''')
+items = json.loads(r'''$ISSUE_RESULTS''')
 for i in items:
     if i.get('url'):
         print(f\"- [{i['repo']} #{i['issue_number']}]({i['url']}): {i['title']}\")
@@ -534,7 +552,8 @@ log "Meeting summary sent to Lark"
 # ── 8. Auto-fill Google Sheet from transcript ──────────────────────
 log "Auto-filling Google Sheet from transcript"
 
-SHEET_DATA=$(claude -p --model sonnet "$(cat "$TMPDIR_REPORT/transcript.txt")
+SHEET_SCHEMA='{"type":"object","required":["team_updates","prd_progress","decisions","discussion_topics","action_items","agent_tasks"],"properties":{"team_updates":{"type":"array","items":{"type":"object","required":["person","app","did_last_week","doing_this_week","blockers","help_needed"],"properties":{"person":{"type":"string"},"app":{"type":"string"},"did_last_week":{"type":"string"},"doing_this_week":{"type":"string"},"blockers":{"type":"string"},"help_needed":{"type":"string"}}}},"prd_progress":{"type":"array","items":{"type":"object","required":["app","current_state","next_milestone","percent","blockers"],"properties":{"app":{"type":"string"},"current_state":{"type":"string"},"next_milestone":{"type":"string"},"percent":{"type":"string"},"blockers":{"type":"string"}}}},"decisions":{"type":"array","items":{"type":"object","required":["decision","options","outcome","owner","deadline"],"properties":{"decision":{"type":"string"},"options":{"type":"string"},"outcome":{"type":"string"},"owner":{"type":"string"},"deadline":{"type":"string"}}}},"discussion_topics":{"type":"array","items":{"type":"object","required":["topic","raised_by","outcome"],"properties":{"topic":{"type":"string"},"raised_by":{"type":"string"},"outcome":{"type":"string"}}}},"action_items":{"type":"array","items":{"type":"object","required":["task","owner","app","due_by","notes"],"properties":{"task":{"type":"string"},"owner":{"type":"string"},"app":{"type":"string"},"due_by":{"type":"string"},"notes":{"type":"string"}}}},"agent_tasks":{"type":"array","items":{"type":"object","required":["task","app","priority","details"],"properties":{"task":{"type":"string"},"app":{"type":"string"},"priority":{"type":"string"},"details":{"type":"string"}}}}}}'
+SHEET_DATA=$(DISABLE_PROMPT_CACHING=1 CLAUDE_CODE_DISABLE_CLAUDE_MDS=1 CLAUDE_CODE_DISABLE_AUTO_MEMORY=1 claude -p --model sonnet --output-format json --json-schema "$SHEET_SCHEMA" --tools "" --strict-mcp-config --restricted --disable-slash-commands --system-prompt "You extract structured meeting data from a software team's meeting transcript, and you answer only through the structured output. No em dashes (use a period or a comma) and no emoji, unless the request asks for them." "$(cat "$TMPDIR_REPORT/transcript.txt")
 
 You are extracting structured meeting data from a CO Apps team meeting transcript. The team members are:
 - Jilian (HourHive Buddy)
@@ -542,7 +561,7 @@ You are extracting structured meeting data from a CO Apps team meeting transcrip
 - Leo (Overall / Cross-app)
 - Others may be unassigned to Sales Portal, Catalyst Refresh Glow, Partner Hub
 
-Output ONLY a JSON object with these exact keys (no markdown, no explanation, just raw JSON):
+Fill in these keys:
 
 {
   \"team_updates\": [
@@ -575,8 +594,7 @@ Rules:
 - Fill in what was discussed. Leave empty string if not mentioned.
 - For percent, use values like 50%, 70%, etc.
 - For agent_tasks, extract any requests for automated/AI work.
-- If a section had no relevant discussion, use an empty array [].
-- Output ONLY the JSON, no markdown fences, no explanation.") 2>> "$LOG_FILE"
+- If a section had no relevant discussion, use an empty array []." | structured) 2>> "$LOG_FILE"
 
 if [[ -n "$SHEET_DATA" ]]; then
   cd "$HOME/Documents/New project" && /usr/bin/python3 << PYEOF
@@ -590,7 +608,7 @@ ss = gc.open_by_key(sheet_id)
 ws = ss.worksheet("$MEETING_DATE")
 
 try:
-    data = json.loads('''$SHEET_DATA''')
+    data = json.loads(r'''$SHEET_DATA''')
 except json.JSONDecodeError:
     print("Failed to parse sheet data JSON", file=sys.stderr)
     sys.exit(0)
