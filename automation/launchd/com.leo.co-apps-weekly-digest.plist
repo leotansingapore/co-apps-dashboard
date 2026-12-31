@@ -16,7 +16,7 @@
 	<key>Label</key>
 	<string>com.leo.co-apps-weekly-digest</string>
 	<key>ProcessType</key>
-	<string>Background</string>
+	<string>Standard</string>
 	<key>ProgramArguments</key>
 	<array>
 		<string>/Users/leo/.local/bin/co-apps-weekly-digest.sh</string>

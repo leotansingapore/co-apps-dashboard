@@ -26,12 +26,12 @@ TODAY = datetime.now().strftime("%Y-%m-%d")
 WEEK = datetime.now().strftime("Week %U")
 
 APPS = [
-    {"name": "HourHive Buddy", "repo": "hourhive-buddy", "owner": "Jilian"},
+    {"name": "HourHive Buddy", "repo": "hourhive-buddy", "owner": "Warren"},
     {"name": "Catalyst Opus", "repo": "catalyst-opus", "owner": "Warren"},
     {"name": "Sales Portal", "repo": "outsource-sales-portal-magic", "owner": ""},
     {"name": "Catalyst Refresh Glow", "repo": "catalyst-refresh-glow", "owner": ""},
     {"name": "Partner Hub", "repo": "partner-hub-40", "owner": ""},
-    {"name": "Tavus Talent Spotter", "repo": "tavus-talent-spotter-15b98171", "owner": "Jilian"},
+    {"name": "Tavus Talent Spotter", "repo": "tavus-talent-spotter-15b98171", "owner": "Warren"},
 ]
 
 
@@ -316,11 +316,11 @@ def main():
         ["GitHub Repos", "", ""],
         ['=HYPERLINK("https://github.com/leotansingapore/co-apps-dashboard","CO Apps Dashboard")', "This repo -- PRDs, automation, diagrams", ""],
         ['=HYPERLINK("https://github.com/leotansingapore/catalyst-opus","Catalyst Opus")', "Warren", ""],
-        ['=HYPERLINK("https://github.com/leotansingapore/hourhive-buddy","HourHive Buddy")', "Jilian", ""],
+        ['=HYPERLINK("https://github.com/leotansingapore/hourhive-buddy","HourHive Buddy")', "Warren", ""],
         ['=HYPERLINK("https://github.com/leotansingapore/outsource-sales-portal-magic","Sales Portal")', "", ""],
         ['=HYPERLINK("https://github.com/leotansingapore/catalyst-refresh-glow","Catalyst Refresh Glow")', "", ""],
         ['=HYPERLINK("https://github.com/leotansingapore/partner-hub-40","Partner Hub")', "", ""],
-        ['=HYPERLINK("https://github.com/leotansingapore/tavus-talent-spotter-15b98171","Tavus Talent Spotter")', "Jilian", ""],
+        ['=HYPERLINK("https://github.com/leotansingapore/tavus-talent-spotter-15b98171","Tavus Talent Spotter")', "Warren", ""],
     ]
 
     ql.update(range_name="A1", values=links, value_input_option="USER_ENTERED")

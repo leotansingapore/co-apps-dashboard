@@ -556,8 +556,8 @@ SHEET_SCHEMA='{"type":"object","required":["team_updates","prd_progress","decisi
 SHEET_DATA=$(DISABLE_PROMPT_CACHING=1 CLAUDE_CODE_DISABLE_CLAUDE_MDS=1 CLAUDE_CODE_DISABLE_AUTO_MEMORY=1 claude -p --model sonnet --output-format json --json-schema "$SHEET_SCHEMA" --tools "" --strict-mcp-config --restricted --disable-slash-commands --system-prompt "You extract structured meeting data from a software team's meeting transcript, and you answer only through the structured output. No em dashes (use a period or a comma) and no emoji, unless the request asks for them." "$(cat "$TMPDIR_REPORT/transcript.txt")
 
 You are extracting structured meeting data from a CO Apps team meeting transcript. The team members are:
-- Jilian (HourHive Buddy)
-- Warren (Catalyst Opus)
+- Jilian (maintenance only of HourHive Buddy and Tavus Talent Spotter, since 30 Dec 2026)
+- Warren (Catalyst Opus, and new features on HourHive Buddy and Tavus Talent Spotter)
 - Leo (Overall / Cross-app)
 - Others may be unassigned to Sales Portal, Catalyst Refresh Glow, Partner Hub
 

@@ -96,12 +96,12 @@ import json, subprocess
 from datetime import datetime, timezone
 
 repos = [
-    ("hourhive-buddy", "VA Analytics & Integrations", "Jilian Garette"),
+    ("hourhive-buddy", "VA Analytics & Integrations", "Warren Apit"),
     ("catalyst-opus", "Task Management Platform", "Warren Apit"),
     ("outsource-sales-portal-magic", "Sales Portal", "Lovable Bot"),
     ("catalyst-refresh-glow", "Marketing Website", "Lovable Bot"),
     ("partner-hub-40", "Partner Hub", "Lovable Bot"),
-    ("tavus-talent-spotter-15b98171", "Recruitment Portal", "Jilian Garette"),
+    ("tavus-talent-spotter-15b98171", "Recruitment Portal", "Warren Apit"),
 ]
 results = []
 for name, desc, contributor in repos:
@@ -219,8 +219,8 @@ contributor_map = {
     "warren apit": ("Warren", "Catalyst Opus"),
     "warren": ("Warren", "Catalyst Opus"),
 }
-# Note: Jilian owns both HourHive Buddy and Tavus Talent Spotter -- contributor_map returns
-# her "primary" app for author attribution; app summaries below are keyed off repo-name -> app-name.
+# Note: Warren took over HourHive Buddy and Tavus Talent Spotter from Jilian on 29 Dec 2026 -- contributor_map returns
+# the author's "primary" app for author attribution; app summaries below are keyed off repo-name -> app-name.
 
 repos = [
     ("leotansingapore/hourhive-buddy", "HourHive Buddy"),

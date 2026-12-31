@@ -17,7 +17,7 @@ APPS = [
      "owner": "Warren"},
     {"name": "HourHive Buddy", "slug": "hourhive-buddy",
      "desc": "Time tracker -- EOD reports, screenshots, payroll, leave requests, productivity analytics.",
-     "owner": "Jilian"},
+     "owner": "Warren"},
     {"name": "Sales Portal", "slug": "outsource-sales-portal-magic",
      "desc": "CRM + onboarding -- lead management, proposals, Stripe payments, recruiter notifications.",
      "owner": None},
@@ -29,7 +29,7 @@ APPS = [
      "owner": None},
     {"name": "Tavus Talent Spotter", "slug": "tavus-talent-spotter-15b98171",
      "desc": "Recruitment portal -- candidate intake, AI video screening via Tavus, hiring pipeline.",
-     "owner": "Jilian"},
+     "owner": "Warren"},
 ]
 
 
